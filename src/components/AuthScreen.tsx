@@ -45,7 +45,11 @@ function mapAuthError(err: unknown, mode: AuthMode): string {
   if (lower.includes('password') && (lower.includes('short') || lower.includes('least') || lower.includes('8'))) {
     return 'Password must be at least 8 characters long.';
   }
-  if (lower.includes('network') || lower.includes('failed to fetch')) {
+  if (
+    lower.includes('network') ||
+    lower.includes('failed to fetch') ||
+    lower.includes('load failed')
+  ) {
     return 'Unable to reach Neon Auth right now. Check your internet connection and try again.';
   }
   if (lower.includes('404')) {
