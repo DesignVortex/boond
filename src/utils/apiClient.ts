@@ -1,69 +1,125 @@
-import { getAuthBearerToken } from './authClient';
+import { ChallengeMode, normalizeTickDates, normalizeTickedDays } from './savingsMath';
 import { SavingsBox } from './storage';
+import { supabase } from './supabaseClient';
 
-const BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+interface BoxRow {
+  id: string;
+  user_id: string;
+  name: string;
+  mode: string;
+  goal: number;
+  status: string;
+  ticked_days: number[];
+  tick_dates: Record<string, string>;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
 
-async function requestJson<T>(
-  path: string,
-  options: RequestInit = {},
-): Promise<T> {
-  if (!BASE_URL) {
-    throw new Error('Neon API URL is not configured.');
-  }
+function rowToBox(row: BoxRow): SavingsBox {
+  const mode: ChallengeMode = row.mode === '52_weeks' ? '52_weeks' : '100_days';
+  const tickedDays = normalizeTickedDays(row.ticked_days, mode);
+  const tickDates = normalizeTickDates(row.tick_dates, tickedDays);
+  const status =
+    row.status === 'completed' || row.status === 'archived' ? row.status : 'active';
 
-  const token = await getAuthBearerToken();
-  if (!token) {
-    throw new Error('Session expired. Please sign in again.');
-  }
+  return {
+    id: row.id,
+    name: row.name,
+    mode,
+    goal: row.goal,
+    status,
+    tickedDays,
+    tickDates,
+    completedAt: row.completed_at,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
 
-  const response = await fetch(`${BASE_URL}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-      ...(options.headers ?? {}),
-    },
-  });
-
-  if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(body?.error || `Request failed (${response.status})`);
-  }
-
-  return (await response.json()) as T;
+function boxToPayload(box: SavingsBox) {
+  return {
+    id: box.id,
+    name: box.name,
+    mode: box.mode,
+    goal: box.goal,
+    status: box.status,
+    ticked_days: box.tickedDays,
+    tick_dates: box.tickDates,
+    completed_at: box.completedAt,
+    updated_at: box.updatedAt || new Date().toISOString(),
+  };
 }
 
 export async function fetchUserBoxes(): Promise<SavingsBox[]> {
-  const data = await requestJson<{ boxes: SavingsBox[] }>('/boxes');
-  return data.boxes;
+  const { data, error } = await supabase
+    .from('savings_boxes')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+  return ((data ?? []) as BoxRow[]).map(rowToBox);
 }
 
 export async function createUserBox(box: SavingsBox): Promise<SavingsBox> {
-  const data = await requestJson<{ box: SavingsBox }>('/boxes', {
-    method: 'POST',
-    body: JSON.stringify(box),
-  });
-  return data.box;
+  const { data, error } = await supabase
+    .from('savings_boxes')
+    .insert(boxToPayload(box))
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+  return rowToBox(data as BoxRow);
 }
 
 export async function updateUserBox(box: SavingsBox): Promise<SavingsBox> {
-  const data = await requestJson<{ box: SavingsBox }>(`/boxes/${encodeURIComponent(box.id)}`, {
-    method: 'PATCH',
-    body: JSON.stringify(box),
-  });
-  return data.box;
+  const { data, error } = await supabase
+    .from('savings_boxes')
+    .update({
+      name: box.name,
+      mode: box.mode,
+      goal: box.goal,
+      status: box.status,
+      ticked_days: box.tickedDays,
+      tick_dates: box.tickDates,
+      completed_at: box.completedAt,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', box.id)
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+  return rowToBox(data as BoxRow);
 }
 
 export async function deleteUserBox(boxId: string): Promise<void> {
-  await requestJson<{ deleted: boolean }>(`/boxes/${encodeURIComponent(boxId)}`, {
-    method: 'DELETE',
-  });
+  const { error } = await supabase
+    .from('savings_boxes')
+    .delete()
+    .eq('id', boxId);
+
+  if (error) {
+    throw new Error(error.message);
+  }
 }
 
 export async function importUserBoxes(boxes: SavingsBox[]): Promise<SavingsBox[]> {
-  const data = await requestJson<{ boxes: SavingsBox[] }>('/boxes/import', {
-    method: 'POST',
-    body: JSON.stringify({ boxes }),
-  });
-  return data.boxes;
+  if (boxes.length === 0) {
+    return fetchUserBoxes();
+  }
+  const { error } = await supabase
+    .from('savings_boxes')
+    .upsert(boxes.map(boxToPayload), { onConflict: 'id' });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+  return fetchUserBoxes();
 }

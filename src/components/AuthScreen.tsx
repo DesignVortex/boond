@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { authClient } from '../utils/authClient';
+import { supabase } from '../utils/supabaseClient';
 import { ThemeMode } from '../utils/storage';
 import { BoondLogo } from './BoondLogo';
 
@@ -97,22 +97,28 @@ export const AuthScreen: React.FC<Props> = ({
     setBusy(true);
     try {
       if (mode === 'signup') {
-        const res = await authClient.signUp.email({
+        const { data, error: signUpError } = await supabase.auth.signUp({
           email: trimmedEmail,
           password,
-          name: name.trim(),
+          options: {
+            data: { name: name.trim() },
+          },
         });
-        if (res.error) {
-          setError(mapAuthError(res.error, 'signup'));
+        if (signUpError) {
+          setError(mapAuthError(signUpError, 'signup'));
+          return;
+        }
+        if (!data.session) {
+          setError('Account created! Please check your email to confirm your account, then sign in.');
           return;
         }
       } else {
-        const res = await authClient.signIn.email({
+        const { error: signInError } = await supabase.auth.signInWithPassword({
           email: trimmedEmail,
           password,
         });
-        if (res.error) {
-          setError(mapAuthError(res.error, 'signin'));
+        if (signInError) {
+          setError(mapAuthError(signInError, 'signin'));
           return;
         }
       }
@@ -128,12 +134,14 @@ export const AuthScreen: React.FC<Props> = ({
     setError(null);
     setBusy(true);
     try {
-      const res = await authClient.signIn.social({
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        callbackURL: window.location.origin,
+        options: {
+          redirectTo: window.location.origin,
+        },
       });
-      if (res?.error) {
-        setError(mapAuthError(res.error, 'signin'));
+      if (oauthError) {
+        setError(mapAuthError(oauthError, 'signin'));
         setBusy(false);
       }
     } catch (err) {

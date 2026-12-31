@@ -14,7 +14,8 @@ import {
   importUserBoxes,
   updateUserBox,
 } from './utils/apiClient';
-import { authClient } from './utils/authClient';
+import type { Session } from '@supabase/supabase-js';
+import { supabase } from './utils/supabaseClient';
 import {
   ChallengeMode,
   GridFilter,
@@ -73,9 +74,48 @@ function getUserInitials(name?: string | null, email?: string | null): string {
 }
 
 export default function App() {
-  const { data: session, isPending: sessionPending, refetch: refetchSession } =
-    authClient.useSession();
-  const user = session?.user ?? null;
+  const [session, setSession] = useState<Session | null>(null);
+  const [sessionPending, setSessionPending] = useState(true);
+
+  const refetchSession = useCallback(async () => {
+    const { data } = await supabase.auth.getSession();
+    setSession(data.session ?? null);
+    setSessionPending(false);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (active) {
+        setSession(data.session ?? null);
+        setSessionPending(false);
+      }
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (active) {
+        setSession(nextSession);
+        setSessionPending(false);
+      }
+    });
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  const user = session?.user
+    ? {
+        id: session.user.id,
+        email: session.user.email ?? '',
+        name:
+          (typeof session.user.user_metadata?.name === 'string' &&
+            session.user.user_metadata.name) ||
+          (typeof session.user.user_metadata?.full_name === 'string' &&
+            session.user.user_metadata.full_name) ||
+          session.user.email?.split('@')[0] ||
+          'Saver',
+      }
+    : null;
 
   const [appState, setAppState] = useState<PersistedAppState>(() =>
     createDefaultAppState(),
@@ -576,8 +616,8 @@ export default function App() {
   };
 
   const handleSignOut = async () => {
-    await authClient.signOut();
-    await refetchSession();
+    await supabase.auth.signOut();
+    setSession(null);
   };
 
   if (sessionPending && !user) {

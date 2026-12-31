@@ -2,26 +2,24 @@ import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
-const FALLBACK_PUBLIC_AUTH_URL =
-  'https://ep-shiny-shadow-brzdmhgn.neonauth.c-6.ap-southeast-1.aws.neon.tech/neondb/auth';
-const FALLBACK_PUBLIC_API_URL =
-  'https://br-green-dream-brwra0q3-api.compute.c-6.ap-southeast-1.aws.neon.tech/';
+const FALLBACK_PUBLIC_SUPABASE_URL = 'https://iduvrjkeispucclylbpk.supabase.co';
+const FALLBACK_PUBLIC_SUPABASE_PUBLISHABLE_KEY =
+  'sb_publishable__3B1ULcLokK16L-SKtZ4yA_KZLcAbzo';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const neonAuthUrl =
-    env.VITE_NEON_AUTH_URL || env.NEON_AUTH_BASE_URL || FALLBACK_PUBLIC_AUTH_URL;
-  const fnSuffix = (env.NEON_FUNCTION_HOST_SUFFIX || '').replace(/^\.+/, '');
-  const neonApiUrl =
-    env.VITE_API_URL ||
-    (env.NEON_BRANCH_ID && fnSuffix
-      ? `https://${env.NEON_BRANCH_ID}-api.${fnSuffix}/`
-      : FALLBACK_PUBLIC_API_URL);
+  const supabaseUrl = env.VITE_SUPABASE_URL || FALLBACK_PUBLIC_SUPABASE_URL;
+  const supabasePublishableKey =
+    env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+    env.VITE_SUPABASE_ANON_KEY ||
+    FALLBACK_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
   return {
     define: {
-      'import.meta.env.VITE_NEON_AUTH_URL': JSON.stringify(neonAuthUrl),
-      'import.meta.env.VITE_API_URL': JSON.stringify(neonApiUrl),
+      'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(supabaseUrl),
+      'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(
+        supabasePublishableKey,
+      ),
     },
     plugins: [
       react(),

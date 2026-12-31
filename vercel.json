@@ -1,11 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/api/neon-auth/:path*",
-      "destination": "/api/neon-auth?__auth_path=:path*"
-    },
-    {
-      "source": "/((?!api/|assets/|icons/|sw\\.js|workbox-.*\\.js|manifest\\.webmanifest).*)",
+      "source": "/((?!assets/|icons/|sw\\.js|workbox-.*\\.js|manifest\\.webmanifest).*)",
       "destination": "/index.html"
     }
   ]
