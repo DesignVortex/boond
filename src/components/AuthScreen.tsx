@@ -48,6 +48,9 @@ function mapAuthError(err: unknown, mode: AuthMode): string {
   if (lower.includes('network') || lower.includes('failed to fetch')) {
     return 'Unable to reach Neon Auth right now. Check your internet connection and try again.';
   }
+  if (lower.includes('404')) {
+    return 'Auth service endpoint returned 404. Please refresh the app or check your deployment URL.';
+  }
   return (
     msg ||
     (mode === 'signup'
