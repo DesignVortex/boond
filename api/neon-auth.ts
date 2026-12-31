@@ -21,7 +21,13 @@ const FORWARD_REQUEST_HEADERS = [
 
 export default async function handler(req: Request): Promise<Response> {
   const incomingUrl = new URL(req.url);
-  const subPath = incomingUrl.pathname.replace(/^\/api\/neon-auth\/?/, '');
+  const authPath = incomingUrl.searchParams.get('__auth_path');
+  incomingUrl.searchParams.delete('__auth_path');
+
+  const subPath =
+    authPath !== null
+      ? authPath.replace(/^\/+/, '')
+      : incomingUrl.pathname.replace(/^\/api\/neon-auth\/?/, '');
   const base = NEON_AUTH_BASE.replace(/\/+$/, '');
   const targetUrl = `${base}${subPath ? `/${subPath}` : ''}${incomingUrl.search}`;
 
