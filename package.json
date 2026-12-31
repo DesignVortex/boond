@@ -1,0 +1,38 @@
+{
+  "name": "100-day-money-saving-challenge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:migrate": "node db/migrate.mjs"
+  },
+  "dependencies": {
+    "@fontsource/anek-latin": "^6.0.2",
+    "@fontsource/bricolage-grotesque": "^5.2.5",
+    "@neon/auth": "^0.10.1",
+    "@neon/config": "^1.20.2",
+    "@neon/env": "^2.2.3",
+    "@neon/functions": "^0.12.2",
+    "hono": "^4.13.28",
+    "jose": "^6.3.1",
+    "pg": "^8.23.1",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^4.4.1",
+    "jsdom": "^26.1.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vite-plugin-pwa": "^1.0.0",
+    "vitest": "^3.1.3"
+  }
+}
