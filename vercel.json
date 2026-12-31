@@ -1,11 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/neondb/auth/:path*",
-      "destination": "https://ep-shiny-shadow-brzdmhgn.neonauth.c-6.ap-southeast-1.aws.neon.tech/neondb/auth/:path*"
-    },
-    {
-      "source": "/((?!neondb/auth/|assets/|icons/|sw\\.js|workbox-.*\\.js|manifest\\.webmanifest).*)",
+      "source": "/((?!assets/|icons/|sw\\.js|workbox-.*\\.js|manifest\\.webmanifest).*)",
       "destination": "/index.html"
     }
   ]
