@@ -265,13 +265,14 @@ export default function App() {
     updater: (box: SavingsBox) => SavingsBox,
     syncToCloud = true,
   ) => {
-    let updatedBox: SavingsBox | null = null;
+    const existingBox = appState.boxes.find((box) => box.id === boxId);
+    if (!existingBox) return;
+    const updatedBox = updater(existingBox);
+
     setAppState((prev) => {
-      const nextBoxes = prev.boxes.map((box) => {
-        if (box.id !== boxId) return box;
-        updatedBox = updater(box);
-        return updatedBox;
-      });
+      const nextBoxes = prev.boxes.map((box) =>
+        box.id === boxId ? updatedBox : box,
+      );
       const nextActive = nextBoxes.filter((b) => b.status === 'active');
       const nextActiveId = nextActive.some((b) => b.id === prev.activeBoxId)
         ? prev.activeBoxId
@@ -283,7 +284,7 @@ export default function App() {
       };
     });
 
-    if (syncToCloud && updatedBox) {
+    if (syncToCloud) {
       syncUpdatedBox(updatedBox);
     }
   };
